@@ -15,6 +15,11 @@ const config: Config = {
   },
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx', '!src/**/*.d.ts'],
   // coverageThreshold: RNF04 — é sua tarefa (zona de aprendizado: cobertura mínima).
+  coverageThreshold: {
+    global: {
+      lines: 90,
+    },
+  },
 };
 
 export default config;

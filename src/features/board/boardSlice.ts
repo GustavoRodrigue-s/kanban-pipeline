@@ -28,36 +28,87 @@ export const initialBoardState: BoardState = {
   columns: { todo: [], doing: [], done: [] },
 };
 
-const notImplemented = (what: string) =>
-  new Error(`boardSlice: ${what} ainda não implementado (Etapa 1).`);
-
 export const boardSlice = createSlice({
   name: 'board',
   initialState: initialBoardState,
   reducers: {
     cardAdded: {
       reducer(_state, _action: PayloadAction<Card>) {
-        // TODO(Etapa 1)
+        _state.cards[_action.payload.id] = _action.payload;
+
+        const column = _state.columns[_action.payload.columnId];
+        column.unshift(_action.payload.id);
       },
       prepare(_draft: CardDraft): { payload: Card } {
         // TODO(Etapa 1): gerar id, datas e aplicar trim
-        throw notImplemented('cardAdded.prepare');
+        const newCard: Card = {
+          id: crypto.randomUUID(),
+          title: _draft.title.trim(),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          columnId: _draft.columnId,
+          description: _draft.description ?? '',
+        };
+
+        return { payload: newCard };
       },
     },
     cardUpdated(_state, _action: PayloadAction<{ id: string; changes: CardChanges }>) {
       // TODO(Etapa 1)
+      const { id, changes } = _action.payload;
+      const card = _state.cards[id];
+      if (card) {
+        _state.cards[id] = { ...card, ...changes, updatedAt: new Date().toISOString() };
+      }
     },
     cardDeleted(_state, _action: PayloadAction<{ id: string }>) {
       // TODO(Etapa 1)
+      const { id } = _action.payload;
+      const card = _state.cards[id];
+      if (card) {
+        const column = _state.columns[card.columnId];
+        const index = column.indexOf(id);
+        if (index !== -1) {
+          column.splice(index, 1);
+        }
+        delete _state.cards[id];
+        _state.lastDeleted = { card, index };
+      }
     },
     cardDeleteUndone(_state) {
       // TODO(Etapa 1)
+      if (_state.lastDeleted) {
+        const card = _state.lastDeleted.card;
+        const cardIndex = _state.lastDeleted.index;
+        const column = _state.columns[card.columnId];
+        const index = column.indexOf(card.id);
+        if (index === -1) {
+          _state.cards[card.id] = card;
+          column.splice(cardIndex, 0, card.id);
+          delete _state.lastDeleted;
+        }
+      }
     },
     cardMoved(_state, _action: PayloadAction<{ id: string; toColumn: ColumnId; toIndex: number }>) {
       // TODO(Etapa 1)
+      const { id, toColumn, toIndex } = _action.payload;
+      const card = _state.cards[id];
+      if (card) {
+        const fromColumn = _state.columns[card.columnId];
+        const fromIndex = fromColumn.indexOf(id);
+        if (fromIndex !== -1) {
+          fromColumn.splice(fromIndex, 1);
+        }
+        const targetColumn = _state.columns[toColumn];
+        targetColumn.splice(toIndex, 0, id);
+        _state.cards[id] = { ...card, columnId: toColumn, updatedAt: new Date().toISOString() };
+      }
     },
     boardHydrated(_state, _action: PayloadAction<BoardState>) {
       // TODO(Etapa 1)
+      _state.cards = _action.payload.cards;
+      _state.columns = _action.payload.columns;
+      _state.lastDeleted = _action.payload.lastDeleted;
     },
   },
 });

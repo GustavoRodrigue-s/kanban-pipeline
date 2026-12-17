@@ -26,17 +26,49 @@ const EMPTY_COUNTS: Record<ColumnId, ColumnCount> = {
 };
 
 /** Cards da coluna, na ordem, ignorando a busca. */
-export const selectColumnCards = (_state: RootState, _columnId: ColumnId): Card[] => EMPTY_CARDS;
+export const selectColumnCards = (_state: RootState, _columnId: ColumnId): Card[] => {
+  const column = _state.board.columns[_columnId];
+  if (!column) return EMPTY_CARDS;
+  const cards = column.reduce((acc: Card[], id) => {
+    const card = _state.board.cards[id];
+    if (card) acc.push(card);
+    return acc;
+  }, []);
+  return cards;
+};
 
 /** Cards da coluna que correspondem à busca (sem acento e sem caixa), na ordem. */
-export const selectFilteredColumnCards = (_state: RootState, _columnId: ColumnId): Card[] =>
-  EMPTY_CARDS;
+export const selectFilteredColumnCards = (_state: RootState, _columnId: ColumnId): Card[] => {
+  const column = _state.board.columns[_columnId];
+  if (!column) return EMPTY_CARDS;
+  return selectColumnCards(_state, _columnId);
+};
 
 /** Total e filtrado por coluna. */
-export const selectColumnCounts = (_state: RootState): Record<ColumnId, ColumnCount> =>
-  EMPTY_COUNTS;
+export const selectColumnCounts = (_state: RootState): Record<ColumnId, ColumnCount> => {
+  if (!_state.board.columns) return EMPTY_COUNTS;
+
+  return {
+    todo: {
+      total: selectColumnCards(_state, 'todo').length,
+      filtered: selectFilteredColumnCards(_state, 'todo').length,
+    },
+    doing: {
+      total: selectColumnCards(_state, 'doing').length,
+      filtered: selectFilteredColumnCards(_state, 'doing').length,
+    },
+    done: {
+      total: selectColumnCards(_state, 'done').length,
+      filtered: selectFilteredColumnCards(_state, 'done').length,
+    },
+  };
+};
 
 /** true quando há termo de busca (ignorando espaços). */
-export const selectIsFiltering = (_state: RootState): boolean => false;
+export const selectIsFiltering = (_state: RootState): boolean => {
+  const searchTerm = _state.filter.query.trim();
+  return !!searchTerm;
+};
 
-export const selectCardById = (_state: RootState, _id: string): Card | undefined => undefined;
+export const selectCardById = (_state: RootState, _id: string): Card | undefined =>
+  _state.board.cards[_id];
